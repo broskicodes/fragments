@@ -122,9 +122,6 @@ struct WritingRoom: View {
             Button("New entry", action: desk.newEntry)
                 .help("New entry (⌘N)")
             Text("·")
-            Button("History", action: desk.toggleHistory)
-                .help("History (⇧⌘H)")
-            Text("·")
             Button(checkTitle, action: desk.check)
                 .buttonStyle(QuietButton(palette: palette, highlighted: desk.review.active))
                 .disabled(desk.journal.text.isEmpty && !desk.review.active)
@@ -145,6 +142,11 @@ struct WritingRoom: View {
             }
             .accessibilityLabel(fullScreen ? "Exit full screen" : "Enter full screen")
             .help("Toggle full screen (⇧⌘Space)")
+            Button(action: desk.toggleHistory) {
+                Image(systemName: "clock.arrow.circlepath")
+            }
+            .accessibilityLabel("History")
+            .help("History (⇧⌘H)")
         }
         .font(.system(size: 13))
         .foregroundStyle(palette.muted)
