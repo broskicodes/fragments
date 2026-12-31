@@ -25,7 +25,7 @@ struct TimerControl: View {
             }
         }
         .buttonStyle(QuietButton(palette: palette, highlighted: desk.timer.finished))
-        .help("Scroll to adjust · Click to start or pause · Double-click to reset")
+        .help("Scroll up to add time, down to subtract · Click to start or pause · Double-click to reset")
         .background(ScrollTarget { direction in
             lastClick = nil
             desk.timer.step(direction)
@@ -45,7 +45,7 @@ private struct ScrollTarget: NSViewRepresentable {
                   abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else { return event }
             guard event.momentumPhase.isEmpty else { return nil }
             if event.phase.contains(.began) { view.distance = 0 }
-            let delta = -event.scrollingDeltaY
+            let delta = event.scrollingDeltaY
             if view.distance * delta < 0 { view.distance = 0 }
             view.distance += delta
             if !event.hasPreciseScrollingDeltas || abs(view.distance) >= 16 {
