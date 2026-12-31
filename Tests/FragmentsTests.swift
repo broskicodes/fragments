@@ -3,6 +3,18 @@ import Testing
 
 @Suite("Writing")
 struct WritingTests {
+    @Test func previewStopsAfterOneSentence() {
+        let entry = Entry(text: "\n\n  first thought. another one.\nNext paragraph.")
+        #expect(entry.preview == "first thought.")
+        #expect(entry.title.contains("another one"))
+        #expect(Entry(text: "“really?” yes.").preview == "“really?”")
+        #expect(Entry(text: "Dr. Lee paid $2.50. Then left.").preview == "Dr. Lee paid $2.50.")
+        #expect(Entry(text: "wait! what?").preview == "wait!")
+        #expect(Entry(text: "ひとつ。ふたつ。").preview == "ひとつ。")
+        #expect(Entry(text: "a fragment\nnext line").preview == "a fragment")
+        #expect(Entry(text: "  \n").preview == "Untitled")
+    }
+
     @Test func countsWords() {
         #expect(" \t \n… !".wordCount == 0)
         #expect("Hello, world.\nDon’t stop!".wordCount == 4)

@@ -5,7 +5,20 @@ struct Entry: Identifiable, Equatable {
     let id: UUID
     let created: Date
     var modified: Date
-    var title: String
+    let title: String
+
+    // Keep the full first line searchable, even when its next sentence is lowercase.
+    var preview: String {
+        let abbreviations = ["mr.", "mrs.", "ms.", "dr.", "prof.", "e.g.", "i.e."]
+        let boundary = #/(?:[.!?…]+["'”’)\]]*(?=\s|$)|[。！？]+[」』”’）]*)/#
+        for match in title.matches(of: boundary) {
+            let sentence = title[..<match.range.upperBound]
+            if let last = sentence.split(whereSeparator: \.isWhitespace).last,
+               abbreviations.contains(last.lowercased()) { continue }
+            return String(sentence)
+        }
+        return title
+    }
 
     init(id: UUID = UUID(), created: Date = .now, modified: Date = .now, text: String = "") {
         self.id = id

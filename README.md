@@ -27,7 +27,7 @@ Spelling, grammar and autocorrect are off while you write. Choose **Check** to u
 
 ## Local files
 
-Entries autosave as UTF-8 text in `~/Library/Application Support/fragments/Entries/`. History shows the creation date, newest first. Hover over a row for the last update. Both timestamps use your Mac’s current time zone. Search uses the first line of each entry. Choose **File → Show Entries in Finder** to open the folder. Hidden JSON files next to the entries preserve the original creation time and remember resolved issues. Include them if you back up the folder.
+Entries autosave as UTF-8 text in `~/Library/Application Support/fragments/Entries/`. History shows the creation date, newest first. Hover over a row for the last update. Both timestamps use your Mac’s current time zone. Previews show the first sentence on one line. Search still matches the opening line. Choose **File → Show Entries in Finder** to open the folder. Hidden JSON files next to the entries preserve the original creation time and remember resolved issues. Include them if you back up the folder.
 
 ## Build
 

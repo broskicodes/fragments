@@ -79,10 +79,10 @@ struct HistoryPanel: View {
                         Circle().fill(palette.accent).frame(width: 5, height: 5)
                     }
                 }
-                Text(entry.title)
+                Text(entry.preview)
                     .font(.system(size: 14))
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
