@@ -70,9 +70,10 @@ struct PlainEditor: NSViewRepresentable {
         guard let view = scroll.documentView as? NSTextView else { return }
         let coordinator = context.coordinator
         coordinator.parent = self
-        let changed = coordinator.entry != journal.current.id
+        let changed = coordinator.entry != journal.current.id || coordinator.revision != journal.externalRevision
         if changed {
             coordinator.entry = journal.current.id
+            coordinator.revision = journal.externalRevision
             view.breakUndoCoalescing()
             view.undoManager?.removeAllActions()
             view.textStorage?.delegate = nil
@@ -105,6 +106,7 @@ struct PlainEditor: NSViewRepresentable {
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate, @preconcurrency NSTextStorageDelegate {
         var parent: PlainEditor
         var entry: UUID?
+        var revision = 0
         var dark: Bool?
 
         init(_ parent: PlainEditor) { self.parent = parent }

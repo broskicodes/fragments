@@ -50,6 +50,11 @@ final class Journal {
     private(set) var resolved = [Resolution]()
     private(set) var error: String?
     let folder: URL
+    private(set) var externalRevision = 0
+    private(set) var conflictIDs = Set<UUID>()
+    @ObservationIgnored var onReload: (() -> Void)?
+    @ObservationIgnored var onSave: (() -> Void)?
+    @ObservationIgnored private var lastEdit = Date.distantPast
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
@@ -125,6 +130,7 @@ final class Journal {
                 }
             }
             entries = list.sorted { $0.created > $1.created }
+            conflictIDs = Set(list.filter { FileManager.default.fileExists(atPath: copyURL($0.id).path) }.map(\.id))
             error = unreadable == 0 ? nil : "Some entries could not be read."
         } catch {
             self.error = "Couldn’t open history. \(error.localizedDescription)"
@@ -132,6 +138,7 @@ final class Journal {
     }
 
     func edit(_ value: String) {
+        lastEdit = .now
         text = value
         contentChanged = true
         dirty = true
@@ -181,6 +188,7 @@ final class Journal {
             defaults.set(current.id.uuidString, forKey: "currentEntry")
             dirty = false
             error = nil
+            onSave?()
             return true
         } catch {
             self.error = "Entry unsaved. \(error.localizedDescription)"
@@ -214,6 +222,69 @@ final class Journal {
             self.error = "Couldn’t open the entry. \(error.localizedDescription)"
             return false
         }
+    }
+
+    private func copyURL(_ id: UUID) -> URL {
+        folder.appending(path: ".\(id.uuidString).conflict")
+    }
+
+    /// The cloud scan may have taken seconds. Reject stale plans rather than
+    /// letting a late result replace an intervening save or an unsaved draft.
+    func apply(_ change: SyncChange) throws -> Bool {
+        let record = change.record
+        let editing = record.id == current.id
+        guard !editing || !dirty else { return false }
+        if let existing = entries.first(where: { $0.id == record.id }) {
+            guard let previous = change.previous,
+                  try EntryBody.read(existing, folder: folder) == previous,
+                  !editing || text.utf8.elementsEqual(previous.text.utf8) else { return false }
+        } else {
+            guard change.previous == nil,
+                  !FileManager.default.fileExists(atPath: url(for: Entry(id: record.id)).path) else { return false }
+        }
+        let incoming = change.previous?.matches(record.body) != true
+        if editing && incoming && Date.now.timeIntervalSince(lastEdit) < 3 { return false }
+
+        // Save both sides before acknowledging a merge. Keep the writer in
+        // their own version if it became the conflict copy.
+        var follow: Entry?
+        for copy in change.copies {
+            guard !FileManager.default.fileExists(atPath: url(for: Entry(id: copy.id)).path) else { return false }
+            let saved = try storeIncoming(copy)
+            if editing && copy.body.text.utf8.elementsEqual(text.utf8) { follow = saved }
+        }
+        if incoming {
+            let saved = try storeIncoming(record)
+            if editing {
+                guard open(follow ?? saved) else { throw SyncFailure.invalid }
+                onReload?()
+                externalRevision += 1
+            }
+        }
+        return true
+    }
+
+    private func storeIncoming(_ record: SyncRecord) throws -> Entry {
+        let body = record.body
+        let entry = Entry(id: record.id, created: body.created, modified: body.modified, text: body.text)
+        let file = url(for: entry)
+        let review = folder.appending(path: ".\(entry.id.uuidString).resolved.json")
+        let encoder = JSONEncoder()
+        try encoder.encode(body.created.timeIntervalSince1970).write(to: creationURL(for: entry.id), options: .atomic)
+        if !body.resolved.isEmpty || FileManager.default.fileExists(atPath: review.path) {
+            try encoder.encode(body.resolved).write(to: review, options: .atomic)
+        }
+        if record.conflictCopy {
+            try Data().write(to: copyURL(entry.id), options: .atomic)
+            conflictIDs.insert(entry.id)
+        }
+        try body.text.write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.creationDate: body.created, .modificationDate: body.modified],
+                                              ofItemAtPath: file.path)
+        entries.removeAll { $0.id == entry.id }
+        let index = entries.firstIndex { $0.created < entry.created } ?? entries.endIndex
+        entries.insert(entry, at: index)
+        return entry
     }
 
     private func updateCount() {

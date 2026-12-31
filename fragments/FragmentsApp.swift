@@ -19,10 +19,27 @@ struct FragmentsApp: App {
                     .keyboardShortcut("h", modifiers: [.command, .shift])
                 Divider()
                 Button("Show Entries in Finder") { delegate.desk.revealFiles() }
+                Menu("iCloud Drive") {
+                    let sync = delegate.desk.sync
+                    if sync.enabled {
+                        Text(sync.status)
+                        Button("Sync Now") {
+                            delegate.desk.journal.save()
+                            sync.request()
+                        }
+                        Divider()
+                        Button("Turn Off Sync on This Mac") { sync.setEnabled(false) }
+                    } else {
+                        Button("Enable Sync…") { delegate.desk.enableSync() }
+                    }
+                }
             }
             CommandGroup(replacing: .saveItem) {
-                Button("Save Entry") { delegate.desk.journal.save() }
-                    .keyboardShortcut("s")
+                Button("Save Entry") {
+                    delegate.desk.journal.save()
+                    delegate.desk.sync.request()
+                }
+                .keyboardShortcut("s")
             }
             CommandMenu("Writing") {
                 Button(delegate.desk.review.active ? "End Review" : "Check Spelling and Grammar") { delegate.desk.check() }
@@ -44,14 +61,31 @@ struct FragmentsApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let desk = Desk()
 
+    func applicationDidFinishLaunching(_ notification: Notification) { desk.sync.request() }
+
+    func applicationDidBecomeActive(_ notification: Notification) { desk.sync.request() }
+
     func applicationWillResignActive(_ notification: Notification) {
         desk.journal.save()
+        if desk.sync.needsFlush { desk.sync.request() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !desk.journal.save() else { return .terminateNow }
+        if desk.journal.save() {
+            // A quick quit after typing gets one bounded opportunity to hand
+            // the last save to Drive. The local file is already durable.
+            guard desk.sync.needsFlush else { return .terminateNow }
+            desk.sync.request()
+            Task {
+                for _ in 0..<20 where desk.sync.needsFlush {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
         let alert = NSAlert()
         alert.messageText = "This entry hasn’t been saved."
         alert.informativeText = desk.journal.error ?? "Check your available disk space."
@@ -66,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 final class Desk {
     let journal: Journal
     let review: Proofreading
+    let sync: CloudSync
     var history = false
     var timer = WritingTimer()
 
@@ -79,6 +114,18 @@ final class Desk {
         let journal = Journal(folder: folder)
         self.journal = journal
         review = Proofreading(journal: journal)
+        sync = CloudSync(journal: journal)
+        journal.onReload = { [weak review] in review?.stop() }
+    }
+
+    func enableSync() {
+        let alert = NSAlert()
+        alert.messageText = "Sync entries with iCloud Drive?"
+        alert.informativeText = "Existing and future entries will be copied to the fragments folder in iCloud Drive. Enable sync on each Mac using the same Apple Account. Local copies stay on this Mac."
+        alert.addButton(withTitle: "Enable Sync")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        sync.setEnabled(true)
     }
 
     func focus() {
@@ -97,6 +144,7 @@ final class Desk {
             focus()
         } else {
             journal.refresh()
+            sync.request()
             history = true
         }
     }

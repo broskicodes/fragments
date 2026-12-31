@@ -75,6 +75,9 @@ struct HistoryPanel: View {
                     Text(entry.created, format: .dateTime.month(.abbreviated).day().year().hour().minute())
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(palette.muted)
+                    if desk.journal.conflictIDs.contains(entry.id) {
+                        Text("Conflict copy").font(.system(size: 11)).foregroundStyle(palette.accent)
+                    }
                     if selected {
                         Circle().fill(palette.accent).frame(width: 5, height: 5)
                     }
