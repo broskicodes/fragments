@@ -72,7 +72,7 @@ struct HistoryPanel: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(entry.modified, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                    Text(entry.created, format: .dateTime.month(.abbreviated).day().year().hour().minute())
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(palette.muted)
                     if selected {
@@ -92,6 +92,7 @@ struct HistoryPanel: View {
         }
         .buttonStyle(.plain)
         .onHover { over in hovered = over ? entry.id : nil }
+        .help(Text("Last updated \(entry.modified, format: .dateTime.month(.abbreviated).day().year().hour().minute())"))
         .contextMenu {
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([desk.journal.url(for: entry)])

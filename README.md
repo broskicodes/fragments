@@ -2,7 +2,7 @@
 
 A quiet, single-window writing app for macOS. Inspired by [Freewrite](https://github.com/farzaa/freewrite) and Marinara. Built with SwiftUI and AppKit, with no external dependencies.
 
-The entry date sits above the first line. It fades with the bottom bar as you type, keeping the text in place. Move the pointer to the bottom of the window to bring both back.
+The entry date sits above the first line. The date and bottom bar fade only while the countdown runs. Move the pointer to the bottom of the window to bring both back. Pausing the timer keeps them visible.
 
 | Action | Shortcut |
 | --- | --- |
@@ -27,7 +27,7 @@ Spelling, grammar and autocorrect are off while you write. Choose **Check** to u
 
 ## Local files
 
-Entries autosave as UTF-8 text in `~/Library/Application Support/fragments/Entries/`. History lists them by last edit and lets you search their first lines. Choose **File → Show Entries in Finder** to open the folder. Hidden JSON files next to the entries remember resolved issues. Include them if you back up the folder.
+Entries autosave as UTF-8 text in `~/Library/Application Support/fragments/Entries/`. History shows the creation date, newest first. Hover over a row for the last update. Both timestamps use your Mac’s current time zone. Search uses the first line of each entry. Choose **File → Show Entries in Finder** to open the folder. Hidden JSON files next to the entries preserve the original creation time and remember resolved issues. Include them if you back up the folder.
 
 ## Build
 

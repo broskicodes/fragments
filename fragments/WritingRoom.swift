@@ -13,7 +13,7 @@ struct WritingRoom: View {
     }
 
     private var barVisible: Bool {
-        hovering || desk.showBar || desk.history
+        !desk.timer.running || hovering || desk.history
     }
 
     var body: some View {
@@ -31,7 +31,6 @@ struct WritingRoom: View {
                     ZStack(alignment: .topLeading) {
                         PlainEditor(journal: desk.journal, review: desk.review, palette: palette) {
                             hovering = false
-                            desk.showBar = desk.journal.text.isEmpty
                             if !desk.journal.text.isEmpty { desk.timer.beginWriting() }
                         }
                         .modifier(ReviewOverlay(desk: desk, palette: palette))
@@ -93,7 +92,6 @@ struct WritingRoom: View {
             }
             if !Task.isCancelled {
                 desk.timer.finishIfDue(at: .now)
-                if desk.timer.finished { desk.showBar = true }
             }
         }
         .onExitCommand {
@@ -160,9 +158,7 @@ struct WritingRoom: View {
         .onContinuousHover { phase in
             switch phase {
             case .active: hovering = true
-            case .ended:
-                hovering = false
-                if !desk.journal.text.isEmpty { desk.showBar = false }
+            case .ended: hovering = false
             }
         }
     }

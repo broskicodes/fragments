@@ -68,7 +68,6 @@ final class Desk {
     let review: Proofreading
     var history = false
     var timer = WritingTimer()
-    var showBar = true
 
     init() {
         let support = URL.applicationSupportDirectory
@@ -118,7 +117,6 @@ final class Desk {
     private func resetWriting() {
         history = false
         review.stop()
-        showBar = true
         timer.reset()
         focus()
     }

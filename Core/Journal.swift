@@ -58,6 +58,17 @@ final class Journal {
         folder.appending(path: entry.id.uuidString + ".txt")
     }
 
+    // Keep the original timestamp even if another editor replaces the text file.
+    private func creationURL(for id: UUID) -> URL {
+        folder.appending(path: ".\(id.uuidString).created.json")
+    }
+
+    private func creationDate(for id: UUID, fallback: Date) -> Date {
+        guard let data = try? Data(contentsOf: creationURL(for: id)),
+              let seconds = try? JSONDecoder().decode(Double.self, from: data) else { return fallback }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
     private var reviewURL: URL {
         folder.appending(path: ".\(current.id.uuidString).resolved.json")
     }
@@ -92,14 +103,15 @@ final class Journal {
                     let handle = try FileHandle(forReadingFrom: file)
                     defer { try? handle.close() }
                     let prefix = try handle.read(upToCount: 2048) ?? Data()
-                    list.append(Entry(id: id, created: attributes.creationDate ?? .now,
+                    let created = creationDate(for: id, fallback: attributes.creationDate ?? .now)
+                    list.append(Entry(id: id, created: created,
                                       modified: attributes.contentModificationDate ?? .now,
                                       text: String(decoding: prefix, as: UTF8.self)))
                 } catch {
                     unreadable += 1
                 }
             }
-            entries = list.sorted { $0.modified > $1.modified }
+            entries = list.sorted { $0.created > $1.created }
             error = unreadable == 0 ? nil : "Some entries could not be read."
         } catch {
             self.error = "Couldn’t open history. \(error.localizedDescription)"
@@ -133,10 +145,21 @@ final class Journal {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if contentChanged {
-                try text.write(to: url(for: current), atomically: true, encoding: .utf8)
+                let file = url(for: current)
+                let stamp = creationURL(for: current.id)
+                if !FileManager.default.fileExists(atPath: stamp.path) {
+                    let timestamp = try JSONEncoder().encode(current.created.timeIntervalSince1970)
+                    try timestamp.write(to: stamp, options: .atomic)
+                }
+                try text.write(to: file, atomically: true, encoding: .utf8)
+                // Atomic replacement can reset the creation date to the time of the edit.
+                try FileManager.default.setAttributes([.creationDate: current.created], ofItemAtPath: file.path)
                 current = Entry(id: current.id, created: current.created, text: text)
-                entries.removeAll { $0.id == current.id }
-                entries.insert(current, at: 0)
+                if let index = entries.firstIndex(where: { $0.id == current.id }) {
+                    entries[index] = current
+                } else {
+                    entries.insert(current, at: 0)
+                }
                 contentChanged = false
             }
             if !resolved.isEmpty || FileManager.default.fileExists(atPath: reviewURL.path) {
@@ -168,7 +191,7 @@ final class Journal {
         guard save() else { return false }
         do {
             let contents = try String(contentsOf: url(for: entry), encoding: .utf8)
-            current = entry
+            current = entries.first(where: { $0.id == entry.id }) ?? entry
             text = contents
             resolved = (try? JSONDecoder().decode([Resolution].self, from: Data(contentsOf: reviewURL))) ?? []
             updateCount()

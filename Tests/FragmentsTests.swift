@@ -104,6 +104,34 @@ struct JournalTests {
         #expect(restored.text == journal.text)
     }
 
+    @Test func historyPreservesOriginalWritingDates() throws {
+        defer { cleanUp() }
+        let old = Date(timeIntervalSince1970: 1_700_000_000)
+        let file = journal.url(for: journal.current)
+        try "Original".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.creationDate: old], ofItemAtPath: file.path)
+        journal.refresh()
+        let imported = try #require(journal.entries.first)
+        #expect(imported.created == old)
+        #expect(journal.newEntry())
+        journal.edit("Later")
+        #expect(journal.open(imported))
+        journal.edit("Revised")
+        #expect(journal.save())
+        let restored = Journal(folder: folder, defaults: defaults)
+        #expect(restored.current.created == old)
+        #expect(restored.current.modified > old)
+        #expect(restored.entries.map(\.title) == ["Later", "Revised"])
+        let disk = try FileManager.default.attributesOfItem(atPath: file.path)
+        #expect(disk[.creationDate] as? Date == old)
+        // Simulate an external editor replacing the file and its birth time.
+        try "Another edit".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.creationDate: Date.now], ofItemAtPath: file.path)
+        let reopened = Journal(folder: folder, defaults: defaults)
+        #expect(reopened.current.created == old)
+        #expect(reopened.text == "Another edit")
+    }
+
     @Test func autoSave() async throws {
         defer { cleanUp() }
         journal.edit("Still here")
