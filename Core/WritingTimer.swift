@@ -2,6 +2,8 @@ import Foundation
 
 /// A deadline keeps the countdown accurate across sleep and delayed redraws.
 struct WritingTimer {
+    private static let maximumMinutes = 30
+
     private(set) var minutes: Int
     private(set) var deadline: Date?
     private var remaining: TimeInterval
@@ -41,19 +43,19 @@ struct WritingTimer {
         self = WritingTimer(minutes: minutes ?? self.minutes)
     }
 
-    /// 5, 10, …, 45, ∞. Adjust the session without starting a paused timer.
+    /// 5, 10, …, 30, ∞. Adjust the session without starting a paused timer.
     mutating func step(_ direction: Int, at now: Date = .now) {
         let wasRunning = running
         let wasPaused = paused
         let next: Int
         if untimed {
             guard direction < 0 else { return }
-            next = 45
+            next = Self.maximumMinutes
         } else {
             let left = seconds(at: now)
             next = direction > 0 ? (left / 300 + 1) * 5 : max(5, ((left - 1) / 300) * 5)
         }
-        reset(minutes: next > 45 ? 0 : next)
+        reset(minutes: next > Self.maximumMinutes ? 0 : next)
         if wasRunning { toggle(at: now) }
         else if wasPaused { startsOnEdit = false }
     }

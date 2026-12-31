@@ -15,7 +15,7 @@ The entry date sits above the first line. The date and bottom bar fade only whil
 
 ## Timer
 
-The first edit starts a 15-minute session. Click the time to pause or resume. Scroll over the timer to adjust it in five-minute steps, up to 45 minutes and then ∞. Double-click the time to reset to 15 minutes. The end of a session never interrupts typing.
+The first edit starts a 15-minute session. Click the time to pause or resume. Scroll over the timer to adjust it in five-minute steps, up to 30 minutes and then ∞. Double-click the time to reset to 15 minutes. The end of a session never interrupts typing.
 
 ## Review
 
