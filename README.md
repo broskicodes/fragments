@@ -2,7 +2,7 @@
 
 A quiet, single-window writing app for macOS. Inspired by [Freewrite](https://github.com/farzaa/freewrite) and Marinara. Built with SwiftUI and AppKit, with no external dependencies.
 
-Start typing to leave just your text in the system sans serif on the page. Move the pointer to the bottom of the window to bring back the date, word count, timer, history, appearance and full-screen controls.
+The entry date sits above the first line. It fades with the bottom bar as you type, keeping the text in place. Move the pointer to the bottom of the window to bring both back.
 
 | Action | Shortcut |
 | --- | --- |

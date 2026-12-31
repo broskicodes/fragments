@@ -20,19 +20,28 @@ struct WritingRoom: View {
         GeometryReader { proxy in
             ZStack {
                 palette.paper.ignoresSafeArea()
-                ZStack(alignment: .topLeading) {
-                    PlainEditor(journal: desk.journal, review: desk.review, palette: palette) {
-                        hovering = false
-                        desk.showBar = desk.journal.text.isEmpty
-                        if !desk.journal.text.isEmpty { desk.timer.beginWriting() }
-                    }
-                    .modifier(ReviewOverlay(desk: desk, palette: palette))
-                    if desk.journal.text.isEmpty {
-                        Text("Start writing…")
-                            .font(.system(size: 18))
-                            .foregroundStyle(palette.hint)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(desk.journal.current.created, format: .dateTime.weekday(.wide).month(.wide).day())
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(palette.muted)
+                        .opacity(barVisible ? 1 : 0)
+                        .animation(fade, value: barVisible)
+                        .accessibilityHidden(!barVisible)
+
+                    ZStack(alignment: .topLeading) {
+                        PlainEditor(journal: desk.journal, review: desk.review, palette: palette) {
+                            hovering = false
+                            desk.showBar = desk.journal.text.isEmpty
+                            if !desk.journal.text.isEmpty { desk.timer.beginWriting() }
+                        }
+                        .modifier(ReviewOverlay(desk: desk, palette: palette))
+                        if desk.journal.text.isEmpty {
+                            Text("Start writing…")
+                                .font(.system(size: 18))
+                                .foregroundStyle(palette.hint)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
                 .frame(maxWidth: 650, maxHeight: .infinity, alignment: .topLeading)
@@ -106,10 +115,6 @@ struct WritingRoom: View {
 
     private func controls(width: CGFloat) -> some View {
         HStack(spacing: 2) {
-            if width >= 750 {
-                Text(desk.journal.current.created, format: .dateTime.weekday(.wide).month(.wide).day())
-                Text("·").padding(.horizontal, 6)
-            }
             let count = desk.journal.count
             Text(count == 1 ? "1 word" : "\(count.formatted()) words")
                 .monospacedDigit()
